@@ -130,7 +130,7 @@ public sealed class ScenarioRunner(TextWriter output)
         output.WriteLine("паттерн: state");
         output.WriteLine($"контекст: {nameof(Listing)}");
         output.WriteLine("разрешённые действия зависят от текущего состояния объявления");
-        output.WriteLine(string.Join(" → ", states));
+        output.WriteLine(string.Join(" -> ", states));
 
         try
         {
