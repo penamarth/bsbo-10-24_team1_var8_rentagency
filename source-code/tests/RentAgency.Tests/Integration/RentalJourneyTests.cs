@@ -5,6 +5,21 @@ namespace RentAgency.Tests.Integration;
 public class RentalJourneyTests
 {
     [Fact]
+    public void CliShowsAllThreeStrategyOrdersForSameSearchResults()
+    {
+        using var output = new StringWriter();
+
+        var exitCode = Program.Run(output);
+        var text = output.ToString();
+
+        Assert.Equal(0, exitCode);
+        Assert.Contains("Strategy: сортировка результатов одного поиска", text);
+        Assert.Contains("Сначала дешевле: ул. Нахлебная, 2 — 30000 ₽, 1 комн. | ул. Нахлебная, 10 — 45000 ₽, 2 комн. | ул. Нахлебная, 30 — 60000 ₽, 3 комн.", text);
+        Assert.Contains("Сначала новые: ул. Нахлебная, 10 — 45000 ₽, 2 комн. | ул. Нахлебная, 30 — 60000 ₽, 3 комн. | ул. Нахлебная, 2 — 30000 ₽, 1 комн.", text);
+        Assert.Contains("Больше комнат: ул. Нахлебная, 30 — 60000 ₽, 3 комн. | ул. Нахлебная, 10 — 45000 ₽, 2 комн. | ул. Нахлебная, 2 — 30000 ₽, 1 комн.", text);
+    }
+
+    [Fact]
     public void CliRunsAllSixUseCasesAndPrintsTheRealCallTrace()
     {
         using var output = new StringWriter();

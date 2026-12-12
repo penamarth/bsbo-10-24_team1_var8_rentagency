@@ -57,10 +57,10 @@ public sealed class ListingService(
         return listingStorage.GetForModeration();
     }
 
-    public IReadOnlyList<Listing> Search(SearchCriteria criteria)
+    public IReadOnlyList<Listing> Search(SearchCriteria criteria, IListingSortStrategy strategy)
     {
         trace.Write($"CALL {nameof(ListingService)}.{nameof(Search)}");
-        return listingStorage.SearchPublished(criteria);
+        return strategy.Sort(listingStorage.SearchPublished(criteria));
     }
 
     public PublishedListingReference GetPublishedReference(Guid listingId)

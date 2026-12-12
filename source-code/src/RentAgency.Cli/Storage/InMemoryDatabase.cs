@@ -112,7 +112,6 @@ public sealed class ListingStorage(InMemoryDatabase database, IExecutionTrace tr
             .Where(listing => criteria.MinimumRooms is null || listing.Rooms >= criteria.MinimumRooms)
             .Where(listing => string.IsNullOrWhiteSpace(criteria.AddressContains)
                 || database.Housings[listing.HousingId].Address.Contains(criteria.AddressContains, StringComparison.OrdinalIgnoreCase))
-            .OrderBy(listing => listing.Price)
             .ToArray();
     }
 }

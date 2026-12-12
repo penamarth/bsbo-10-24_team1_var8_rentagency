@@ -34,10 +34,10 @@ public sealed class RentAgencySystem(
         return listings.GetModerationQueue(moderatorId);
     }
 
-    public IReadOnlyList<Listing> Search(SearchCriteria criteria)
+    public IReadOnlyList<Listing> Search(SearchCriteria criteria, IListingSortStrategy strategy)
     {
         trace.Write($"CALL {nameof(RentAgencySystem)}.{nameof(Search)}");
-        return listings.Search(criteria);
+        return listings.Search(criteria, strategy);
     }
 
     public Guid SubmitRequest(Guid tenantId, Guid listingId, CreateRentalRequest input)

@@ -9,6 +9,10 @@
 - **Application**: `ListingService`, `RequestService`, `RentalService`, `ComplaintService` и вызываемый CLI фасад `RentAgencySystem`.
 - **Scenarios**: `ScenarioRunner` создаёт акторов, собирает объектный граф и проигрывает сквозной CLI-сценарий.
 
+## Ранжирование результатов поиска
+
+`ListingStorage` отвечает за общие фильтры опубликованных объявлений, а `ListingService` применяет к отфильтрованному результату выбранную `IListingSortStrategy`. В CLI-сценарии один и тот же набор объявлений показывается по цене, дате создания или числу комнат; стратегия меняет только порядок, не условия и состав поиска.
+
 Контексты на UML-диаграмме — логические границы внутри одного CLI-процесса. Межконтекстные ссылки передаются как ID: Accounts предоставляет `IUserLookup`, а Housing & Listings — `IListingGateway`, который отдаёт `PublishedListingReference` и принимает только нужные команды. Rentals и Complaints не обращаются напрямую к `UserDirectory` или `ListingStorage`. `IExecutionTrace` пишет входы в реальные методы, поэтому вывод программы служит трассой вызовов, а не заранее составленным примером.
 
 ## Запуск и проверки

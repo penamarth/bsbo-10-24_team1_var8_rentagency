@@ -1,3 +1,4 @@
+using System.Globalization;
 using RentAgency.Cli.Application;
 using RentAgency.Cli.Domain;
 using RentAgency.Cli.Infrastructure;
@@ -66,9 +67,35 @@ public sealed class ScenarioRunner(IExecutionTrace trace)
         system.ModerateListing(moderatorId, listingId, ModerationResult.Approved);
 
         trace.Write("UC-03 Поиск и заявка");
-        var found = system.Search(new SearchCriteria("Нахлебная", 50_000m, 2));
-        if (found.Count != 1 || found[0].Id != listingId)
-            throw new InvalidOperationException("Опубликованное объявление не найдено по фильтрам.");
+        var originalListing = listingStorage.Get(listingId);
+        var searchListings = new[]
+        {
+            AddPublishedListing(ownerId, "ул. Нахлебная, 2", 30_000m, 1,
+                originalListing.CreatedAt.AddDays(-2), housingStorage, listingStorage),
+            AddPublishedListing(ownerId, "ул. Нахлебная, 30", 60_000m, 3,
+                originalListing.CreatedAt.AddDays(-1), housingStorage, listingStorage)
+        };
+        var expectedSearchIds = new[] { listingId, searchListings[0].Id, searchListings[1].Id };
+        var criteria = new SearchCriteria("Нахлебная", 100_000m, 1);
+        IListingSortStrategy[] strategies =
+        [
+            new CheapestFirstStrategy(),
+            new NewestFirstStrategy(),
+            new MostRoomsFirstStrategy()
+        ];
+
+        trace.Write("Strategy: сортировка результатов одного поиска");
+        foreach (var strategy in strategies)
+        {
+            var found = system.Search(criteria, strategy);
+            if (found.Count != expectedSearchIds.Length
+                || expectedSearchIds.Any(id => found.All(listing => listing.Id != id)))
+                throw new InvalidOperationException("Стратегия изменила состав результатов поиска.");
+
+            var items = string.Join(" | ", found.Select(listing =>
+                $"{database.Housings[listing.HousingId].Address} — {listing.Price.ToString(CultureInfo.InvariantCulture)} ₽, {listing.Rooms} комн."));
+            trace.Write($"{strategy.DisplayName}: {items}");
+        }
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var requestId = system.SubmitRequest(tenantId, listingId,
             new CreateRentalRequest("Здравствуйте, хочу посмотреть квартиру.", today.AddDays(2), today.AddDays(32)));
@@ -113,5 +140,24 @@ public sealed class ScenarioRunner(IExecutionTrace trace)
             request.Messages.Count,
             finalAgreement.Reviews.Count,
             complaint.Status);
+    }
+
+    private static Listing AddPublishedListing(
+        Guid ownerId,
+        string address,
+        decimal price,
+        int rooms,
+        DateTime createdAt,
+        HousingStorage housingStorage,
+        ListingStorage listingStorage)
+    {
+        var housingDraft = new HousingDraft(address, "Объявление для демонстрации сортировки", "Условия аренды");
+        var housing = new Housing(Guid.NewGuid(), ownerId, housingDraft);
+        housingStorage.Add(housing);
+        var listing = new Listing(Guid.NewGuid(), ownerId, housing.Id,
+            new ListingDraft(housingDraft, price, rooms, 50, DateOnly.FromDateTime(createdAt), []), createdAt);
+        listing.Moderate(Guid.NewGuid(), ModerationResult.Approved, null, createdAt);
+        listingStorage.Add(listing);
+        return listing;
     }
 }
