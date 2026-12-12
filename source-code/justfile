@@ -24,7 +24,7 @@ test-filter filter:
     {{dotnet}} test {{tests}} --filter "{{filter}}"
 
 run *args:
-    {{dotnet}} run --project {{cli}} {{args}}
+    @{{dotnet}} run --project {{cli}} -- {{args}}
 
 fmt:
     {{dotnet}} format {{solution}}

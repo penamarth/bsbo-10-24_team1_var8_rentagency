@@ -5,22 +5,22 @@ namespace RentAgency.Cli;
 
 public static class Program
 {
-    public static int Main(string[] args)
+    public static int Main(string[] args) => Run(Console.Out, args);
+
+    public static int Run(TextWriter output, params string[] args)
     {
-        if (args.Length > 0)
+        int? scenario = null;
+        if (args is ["--scenario", var id] && int.TryParse(id, out var number) && number is >= 1 and <= 9)
+            scenario = number;
+        else if (args is not ([] or ["--all"]))
         {
-            Console.Error.WriteLine("аргументы не поддерживаются; запустите сценарий без параметров.");
+            output.WriteLine("запуск: --scenario <01–09> или --all (без аргументов — все сценарии)");
             return 2;
         }
 
-        return Run(Console.Out);
-    }
-
-    public static int Run(TextWriter output)
-    {
         try
         {
-            new ScenarioRunner(output).Run();
+            new ScenarioRunner(output).Run(scenario);
             return 0;
         }
         catch (DomainException exception)
