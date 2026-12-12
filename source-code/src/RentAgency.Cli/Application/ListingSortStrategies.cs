@@ -10,7 +10,7 @@ public interface IListingSortStrategy
 
 public sealed class CheapestFirstStrategy : IListingSortStrategy
 {
-    public string DisplayName => "Сначала дешевле";
+    public string DisplayName => "сначала дешевле";
 
     public IReadOnlyList<Listing> Sort(IReadOnlyList<Listing> listings) =>
         listings
@@ -22,7 +22,7 @@ public sealed class CheapestFirstStrategy : IListingSortStrategy
 
 public sealed class NewestFirstStrategy : IListingSortStrategy
 {
-    public string DisplayName => "Сначала новые";
+    public string DisplayName => "сначала новые";
 
     public IReadOnlyList<Listing> Sort(IReadOnlyList<Listing> listings) =>
         listings
@@ -34,7 +34,7 @@ public sealed class NewestFirstStrategy : IListingSortStrategy
 
 public sealed class MostRoomsFirstStrategy : IListingSortStrategy
 {
-    public string DisplayName => "Больше комнат";
+    public string DisplayName => "больше комнат";
 
     public IReadOnlyList<Listing> Sort(IReadOnlyList<Listing> listings) =>
         listings

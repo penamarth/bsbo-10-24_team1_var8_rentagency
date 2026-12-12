@@ -56,8 +56,9 @@ public sealed class Housing(Guid id, Guid ownerId, HousingDraft draft)
     }
 }
 
-public sealed class Listing
+public sealed partial class Listing
 {
+    private ListingState state = new OnModerationState();
     public Guid Id { get; }
     public Guid HousingId { get; }
     public Guid OwnerId { get; }
@@ -65,7 +66,8 @@ public sealed class Listing
     public int Rooms { get; private set; }
     public double Area { get; private set; }
     public DateOnly AvailableFrom { get; private set; }
-    public ListingStatus Status { get; private set; }
+    public ListingStatus Status => state.Status;
+    internal string StateName => state.GetType().Name;
     public DateTime CreatedAt { get; }
     public DateTime? PublishedAt { get; private set; }
     public int Version { get; private set; }
@@ -83,34 +85,20 @@ public sealed class Listing
         Area = draft.Area;
         AvailableFrom = draft.AvailableFrom;
         CreatedAt = createdAt;
-        Status = ListingStatus.OnModeration;
         Photos.AddRange(draft.PhotoNames.Select(name => new ListingPhoto(Guid.NewGuid(), id, name)));
-        ChangeStatus(ListingStatus.OnModeration, createdAt);
+        ChangeState(state, createdAt);
     }
 
     public void Moderate(Guid moderatorId, ModerationResult result, string? remarks, DateTime now)
     {
-        if (Status is not (ListingStatus.OnModeration or ListingStatus.NeedsRevision))
-            throw new ConflictException("Объявление уже обработано.");
-        if (result != ModerationResult.Approved && string.IsNullOrWhiteSpace(remarks))
-            throw new ValidationException("Укажите замечания или причину отказа.");
-
-        var status = result switch
-        {
-            ModerationResult.Approved => ListingStatus.Published,
-            ModerationResult.ReturnedForRevision => ListingStatus.NeedsRevision,
-            ModerationResult.Rejected => ListingStatus.Rejected,
-            _ => throw new ArgumentOutOfRangeException(nameof(result))
-        };
-
+        var next = state.Moderate(result, remarks);
         Decisions.Add(new ModerationDecision(Guid.NewGuid(), Id, moderatorId, result, remarks?.Trim(), now));
-        ChangeStatus(status, now);
+        ChangeState(next, now);
     }
 
     public void Resubmit(ListingDraft draft, DateTime now)
     {
-        if (Status != ListingStatus.NeedsRevision)
-            throw new ConflictException("На повторную модерацию можно отправить только объявление на доработке.");
+        var next = state.Resubmit();
 
         Price = draft.Price;
         Rooms = draft.Rooms;
@@ -118,23 +106,17 @@ public sealed class Listing
         AvailableFrom = draft.AvailableFrom;
         Photos.Clear();
         Photos.AddRange(draft.PhotoNames.Select(name => new ListingPhoto(Guid.NewGuid(), Id, name)));
-        ChangeStatus(ListingStatus.OnModeration, now);
+        ChangeState(next, now);
     }
 
-    public void MarkRented(DateTime now)
-    {
-        if (Status != ListingStatus.Published)
-            throw new ConflictException("Сдать можно только опубликованное объявление.");
+    public void MarkRented(DateTime now) => ChangeState(state.MarkRented(), now);
 
-        ChangeStatus(ListingStatus.Rented, now);
-    }
-
-    private void ChangeStatus(ListingStatus status, DateTime now)
+    private void ChangeState(ListingState next, DateTime now)
     {
-        Status = status;
+        state = next;
         Version++;
-        StatusHistory.Add(new ListingStatusChange(Guid.NewGuid(), Id, status, now));
-        if (status == ListingStatus.Published && PublishedAt is null)
+        StatusHistory.Add(new ListingStatusChange(Guid.NewGuid(), Id, Status, now));
+        if (Status == ListingStatus.Published && PublishedAt is null)
             PublishedAt = now;
     }
 }
